@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bit Planes – 2D Biplane Dogfight</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Fullscreen Live Game Canvas (also acts as live background/preview) -->
+  <div id="gameViewport" class="game-viewport">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-Game Minimalist HUD (shown when playing) -->
+    <div id="hudLayer" class="hud-layer hidden">
+      <!-- Top-Left Leaderboard -->
+      <div id="leaderboard" class="leaderboard"></div>
+
+      <!-- Top-Center Weapon & Throttle Pill (Single / P1) -->
+      <div id="centerPill" class="center-pill">
+        <div class="pill-missiles" id="hudMissiles"></div>
+        <div class="pill-throttle" title="Throttle">
+          <div class="throttle-track">
+            <div class="throttle-knob" id="hudThrottleKnob"></div>
+          </div>
+        </div>
+        <div class="pill-bullets" id="hudBullets"></div>
+      </div>
+
+      <!-- Split-Screen P2 HUD Pill -->
+      <div id="p2Pill" class="center-pill p2-pill hidden">
+        <div class="pill-missiles" id="hudP2Missiles"></div>
+        <div class="pill-throttle">
+          <div class="throttle-track">
+            <div class="throttle-knob" id="hudP2ThrottleKnob"></div>
+          </div>
+        </div>
+        <div class="pill-bullets" id="hudP2Bullets"></div>
+      </div>
+
+      <!-- Top-Right Minimap + Kill Feed + Quick Buttons -->
+      <div class="top-right-col">
+        <div class="minimap-box">
+          <canvas id="minimapCanvas" width="196" height="86"></canvas>
+          <div class="hud-quick-btns">
+            <button id="hudSoundBtn" class="mini-btn" title="Mute / Unmute">🔊</button>
+            <button id="hudMenuBtn" class="mini-btn" title="Back to Lobby (Esc)">☰</button>
+          </div>
+        </div>
+        <div id="killFeed" class="kill-feed"></div>
+      </div>
+
+      <!-- Status Hint Toast -->
+      <div id="statusBanner" class="status-banner"></div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touchPad" class="touch-pad">
+        <div class="touch-col">
+          <div class="touch-row">
+            <button class="tbtn" data-act="left">◀</button>
+            <button class="tbtn" data-act="right">▶</button>
+          </div>
+          <div class="touch-row">
+            <button class="tbtn" data-act="down">THR −</button>
+            <button class="tbtn" data-act="up">THR +</button>
+          </div>
+        </div>
+        <div class="touch-col">
+          <button class="tbtn fire" data-act="fire">GUN</button>
+          <div class="touch-row">
+            <button class="tbtn msl" data-act="missile">MSL</button>
+            <button class="tbtn eject" data-act="eject">EJECT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crisp Centered Lobby Card (Faithful Clean-Room Lobby Layout) -->
+  <div id="lobbyBackdrop" class="lobby-backdrop">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <span class="plane-emblem left" aria-hidden="true">✈</span>
+        <h1>Bit Planes</h1>
+        <span class="plane-emblem right" aria-hidden="true">✈</span>
+      </div>
+
+      <div class="lobby-body">
+        <div class="lobby-left">
+          <input
+            type="text"
+            id="nicknameInput"
+            class="nick-input"
+            placeholder="Nickname"
+            maxlength="16"
+            autocomplete="off"
+          />
+
+          <div class="mode-columns">
+            <div class="mode-group">
+              <div class="group-title">Game modes</div>
+              <label class="radio-row"><input type="radio" name="gameMode" value="deathmatch" checked /><span>Death match</span></label>
+              <label class="radio-row"><input type="radio" name="gameMode" value="teams" /><span>Teams</span></label>
+              <label class="radio-row"><input type="radio" name="gameMode" value="duel" /><span>Duel</span></label>
+              <label class="radio-row"><input type="radio" name="gameMode" value="survival" /><span>Survival</span></label>
+            </div>
+
+            <div class="mode-group">
+              <div class="group-title">Fun modes</div>
+              <label class="radio-row"><input type="radio" name="gameMode" value="swarm" /><span>Swarm</span></label>
+              <label class="radio-row"><input type="radio" name="gameMode" value="revenge" /><span>Ace Hunt</span></label>
+              <div class="group-title split-title">Split screen</div>
+              <label class="radio-row"><input type="radio" name="gameMode" value="splitduel" /><span>Duel (2P)</span></label>
+            </div>
+          </div>
+
+          <div class="start-row">
+            <button id="startBtn" class="start-btn">▶ Start</button>
+            <button id="lobbySoundBtn" class="lobby-mute" title="Toggle Sound">🔊 Sound On</button>
+          </div>
+        </div>
+
+        <div class="lobby-right">
+          <div class="controls-box">
+            <div class="group-title">Controls</div>
+            <ul class="ctrl-list">
+              <li><kbd>↑</kbd> <kbd>↓</kbd> <span>— thrust level</span></li>
+              <li><kbd>←</kbd> <kbd>→</kbd> <span>— elevator controls</span></li>
+              <li><kbd>Space</kbd> <span>— fire a gun (15 rounds)</span></li>
+              <li><kbd>X</kbd> <span>— deploy a missile (×2)</span></li>
+              <li><kbd>C</kbd> <span>— catapult / parachute</span></li>
+            </ul>
+            <div class="group-title split-title">Split screen</div>
+            <ul class="ctrl-list compact">
+              <li><strong>P1</strong> <kbd>↑↓←→</kbd> · fire <kbd>,</kbd> <kbd>.</kbd> · eject <kbd>M</kbd></li>
+              <li><strong>P2</strong> <kbd>WASD</kbd> · fire <kbd>V</kbd> <kbd>B</kbd> · eject <kbd>C</kbd></li>
+            </ul>
+            <p class="tip-note">
+              Tip: Press <kbd>C</kbd> once mid-air to bail out, press <kbd>C</kbd> again to open your parachute, or walk back to the red barn for a new plane!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live AI Dogfight Preview Window inside Lobby -->
+      <div class="preview-frame">
+        <canvas id="previewCanvas" width="660" height="210"></canvas>
+        <span class="preview-tag">LIVE SKY PREVIEW</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
